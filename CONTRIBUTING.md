@@ -47,3 +47,18 @@ CI does the same on Fedora 44 and 45, for x86_64 and aarch64.
   [CHANGELOG.md](CHANGELOG.md), in the style of the entries already there.
 - Keep one change per pull request. If a fix closes an issue, write
   `Fixes #<number>` in the description.
+
+## Releases
+
+A release has the version set as `app_version` at the top of
+`simple-vm-manager.spec`. To release a newer version of the application, change
+it on `dev` first and merge `dev` into `main`.
+
+1. On GitHub: **Actions → Release → Run workflow**, branch `main`. The title is
+   `v` and the version, such as `v1.33.0`; any other title stops the run.
+2. The workflow builds and installs every package, then makes a **draft** release
+   with the files and `SHA256SUMS`.
+3. Check the draft and publish it. Publishing creates the tag.
+
+A version that is already published is never changed. Running the workflow again
+before publishing replaces the files in the draft and keeps its notes.

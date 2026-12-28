@@ -2,7 +2,7 @@ name: Build RPM
 
 # Builds the version set in the spec file on every push and pull request. Any
 # other release tag of the application is built by hand: Actions, Build RPM,
-# Run workflow.
+# Run workflow. The release workflow runs this one to make its packages.
 
 on:
   push:
@@ -14,6 +14,8 @@ on:
         description: "Simple VM Manager release tag (e.g. v1.33.0)"
         required: true
         type: string
+  # The release workflow. Without a tag, the version in the spec file is built.
+  workflow_call:
 
 permissions:
   contents: read

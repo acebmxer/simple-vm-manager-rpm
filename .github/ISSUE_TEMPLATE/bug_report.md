@@ -36,7 +36,7 @@ assignees: ''
 | Field | Value |
 |-------|-------|
 | Package version | <!-- output of `rpm -q simple-vm-manager` --> |
-| Installed from | <!-- a GitHub build run (link it), or built yourself --> |
+| Installed from | <!-- a release, a GitHub build run (link it), or built yourself --> |
 | Distro & version | <!-- e.g. Fedora 45 --> |
 | Processor type | <!-- output of `uname -m`, e.g. x86_64 --> |
 | Desktop | <!-- e.g. KDE Plasma on Wayland, GNOME on Wayland --> |

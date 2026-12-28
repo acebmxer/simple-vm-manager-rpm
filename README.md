@@ -8,12 +8,26 @@ This is not a fork. The application is built from the author's release tags,
 unchanged and under its own name. Problems with the application itself belong in
 the author's repository; problems with the package belong here.
 
+## Installing
+
+Released packages for Fedora, for x86_64 and aarch64, are under
+[Releases](https://github.com/acebmxer/simple-vm-manager-rpm/releases). Download
+the file for your Fedora release and processor type, then install it from the
+folder it is in, for example:
+
+```bash
+sudo dnf install ./simple-vm-manager-1.33.0-1.fc45.x86_64.rpm
+```
+
+`SHA256SUMS` in the same release has the checksum of every file.
+
 ## Building
 
 On GitHub: **Actions → Build RPM → Run workflow**, then enter a release tag such
-as `v1.33.0`. The packages are attached to the run.
+as `v1.33.0`. The packages are attached to the run, where GitHub keeps them for a
+limited time. How a release is made is in [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
-To change the version built by default, edit `app_version` at the top of
+To change the version built by default and released, edit `app_version` at the top of
 `simple-vm-manager.spec`.
 
 The build downloads the Rust dependencies listed in the application's

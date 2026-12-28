@@ -4,11 +4,12 @@
 
 | Version | Supported |
 | --- | --- |
-| Packages from the latest build | :white_check_mark: |
-| Older packages | :x: |
+| Latest release | :white_check_mark: |
+| Older releases | :x: |
 
-Fixes go into the next build rather than being backported. To update, install
-the packages from a newer run of the **Build RPM** workflow.
+Fixes go into the next release rather than being backported. To update, install
+the package from the newest
+[release](https://github.com/acebmxer/simple-vm-manager-rpm/releases).
 
 ## Reporting a vulnerability
 
@@ -26,7 +27,7 @@ for a fix before disclosing publicly.
 
 In scope: the package recipe (`simple-vm-manager.spec`), which covers where the
 source comes from, how it is built, and which files the package installs with
-which permissions; and the GitHub workflows that build the packages.
+which permissions; and the GitHub workflows that build and release the packages.
 
 Out of scope: problems in
 [Simple VM Manager](https://github.com/jpaferreira-git/simple-vm-manager) itself
