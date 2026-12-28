@@ -1,0 +1,68 @@
+name: Build RPM
+
+# Builds the version set in the spec file on every push and pull request. Any
+# other release tag of the application is built by hand: Actions, Build RPM,
+# Run workflow.
+
+on:
+  push:
+    branches: ["main", "dev"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Simple VM Manager release tag (e.g. v1.33.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rpm:
+    name: Fedora ${{ matrix.fedora }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    container: registry.fedoraproject.org/fedora:${{ matrix.fedora }}
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: [44, 45]
+        arch: [x86_64, aarch64]
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Install build tools
+        run: dnf -y install rpm-build rpmdevtools 'dnf5-command(builddep)'
+
+      - name: Checkout
+        # Pinned to a commit SHA: a tag can be retargeted, a SHA cannot.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          args=(--define "_topdir $PWD/rpmbuild")
+          if [ -n "$TAG" ]; then
+            if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Not a release tag: $TAG"
+              exit 1
+            fi
+            args+=(--define "app_version ${TAG#v}")
+          fi
+          spectool -g -R "${args[@]}" simple-vm-manager.spec
+          dnf -y builddep "${args[@]}" simple-vm-manager.spec
+          rpmbuild -ba "${args[@]}" simple-vm-manager.spec
+
+      - name: Install the package
+        run: dnf -y install rpmbuild/RPMS/*/*.rpm
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: simple-vm-manager-fedora${{ matrix.fedora }}-${{ matrix.arch }}
+          path: |
+            rpmbuild/RPMS/*/*.rpm
+            rpmbuild/SRPMS/*.rpm
+          if-no-files-found: error
