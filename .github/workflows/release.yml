@@ -1,21 +1,16 @@
 name: Release
 
-run-name: ${{ inputs.description }}
-
-# Builds the packages and puts them, with SHA256SUMS, in a DRAFT release named
-# v<version>, where the version is the one set in the spec file. Publishing the
-# draft creates the tag, so the files are already there when it goes public.
+# Once a day: when the application's author has published a version that is not
+# released here yet, builds its packages, installs them, checks that the
+# application opens, and publishes them with SHA256SUMS as release v<version>.
+# If any of that fails, nothing is published and the next day tries again.
 #
-# Only by hand, on main: Actions, Release, Run workflow. GitHub only offers
-# "Run workflow" for a workflow file that is on the default branch (main).
+# To check right away: Actions, Release, Run workflow, branch main.
 
 on:
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
-    inputs:
-      description:
-        description: "Title of the release, v and the version in the spec file (e.g. v1.33.0)"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -26,51 +21,47 @@ concurrency:
 
 jobs:
   check:
-    name: Check the version
+    name: Look for a new version
     runs-on: ubuntu-latest
     outputs:
+      # Empty when there is nothing to release; the other jobs are then skipped.
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Checkout
-        # Pinned to a commit SHA: a tag can be retargeted, a SHA cannot.
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # A finished run cannot be renamed, so a wrong title stops here.
-      - name: Stop if this cannot be released
+      - name: Compare the author's newest release with ours
         id: version
         env:
-          TITLE: ${{ inputs.description }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::Releases are made from main. Run the workflow again with branch main."
             exit 1
           fi
-          version=$(sed -n 's/.*%global app_version \([0-9.]*\)}$/\1/p' simple-vm-manager.spec)
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::No version found in simple-vm-manager.spec (read '$version')."
-            exit 1
-          fi
-          if [ "$TITLE" != "v$version" ]; then
-            echo "::error::The title must be v$version (it was '$TITLE'). Run the workflow again with that title."
+          tag=$(gh api repos/jpaferreira-git/simple-vm-manager/releases/latest --jq .tag_name)
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The author's newest release has an unexpected name: $tag"
             exit 1
           fi
           # On its own line: a failed connection must stop the run, not pass for
           # "there is no such tag".
-          released=$(git ls-remote --tags origin "refs/tags/v$version")
+          released=$(git ls-remote --tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/tags/$tag")
           if [ -n "$released" ]; then
-            echo "::error::v$version is already released. Change app_version in simple-vm-manager.spec first."
-            exit 1
+            echo "$tag is already released. Nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "New version: $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build
     needs: check
+    if: needs.check.outputs.version != ''
     uses: ./.github/workflows/build.yml
+    with:
+      tag: v${{ needs.check.outputs.version }}
 
   release:
-    name: Create the draft release
+    name: Publish the release
     needs: [check, build]
     runs-on: ubuntu-latest
     permissions:
@@ -102,7 +93,7 @@ jobs:
           sha256sum -- *.rpm > SHA256SUMS
           cat SHA256SUMS
 
-      - name: Create or refresh the draft
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -123,21 +114,21 @@ jobs:
 
           Checksums for every file are in \`SHA256SUMS\`.
           EOF
-          # Listed rather than looked up: a failed request must stop the run, not
-          # pass for "there is no draft yet" and make a second one.
+          # The files go into a draft first, so they are all there when it goes
+          # public. A draft left by a run that broke off is used again. Listed
+          # rather than looked up: a failed request must stop the run, not pass
+          # for "there is no draft yet" and make a second one.
           draft=$(gh release list --limit 1000 --json tagName,isDraft \
             --jq ".[] | select(.tagName == \"$tag\") | .isDraft")
-          if [ -n "$draft" ]; then
-            if [ "$draft" != "true" ]; then
-              echo "::error::$tag is already published; not touching it"
-              exit 1
-            fi
-            # The files are rebuilt from this commit, so the tag must point here
-            # too. Notes already edited in the draft are kept.
-            gh release edit "$tag" --target "$GITHUB_SHA"
-            gh release upload "$tag" release/* --clobber
-          else
-            gh release create "$tag" release/* --draft \
+          if [ "$draft" = "false" ]; then
+            echo "::error::$tag is already published; not touching it"
+            exit 1
+          fi
+          if [ -z "$draft" ]; then
+            gh release create "$tag" --draft \
               --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
           fi
-          echo "Draft $tag is ready under Releases. Check it, then publish it." >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$tag" release/* --clobber
+          gh release edit "$tag" --draft=false --latest \
+            --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
+          echo "Published $tag." >> "$GITHUB_STEP_SUMMARY"

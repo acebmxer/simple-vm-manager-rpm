@@ -11,6 +11,9 @@ A package has the version number of the application release it is built from.
 
 ### Added
 
+- **New versions released automatically.** When the author publishes a new version of
+  the application, its packages appear under Releases, usually within a day. They
+  are only published if they build, install and open (#3).
 - **Packages under Releases.** The RPM files for each Fedora release and processor
   type can be downloaded from the Releases page, with their checksums, without a
   GitHub account and without expiring (#2).

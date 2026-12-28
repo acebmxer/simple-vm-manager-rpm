@@ -1,12 +1,12 @@
 name: Build RPM
 
-# Builds the version set in the spec file on every push and pull request. Any
+# Builds the version set in the spec file on every push to main and pull request. Any
 # other release tag of the application is built by hand: Actions, Build RPM,
 # Run workflow. The release workflow runs this one to make its packages.
 
 on:
   push:
-    branches: ["main", "dev"]
+    branches: ["main"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -14,8 +14,12 @@ on:
         description: "Simple VM Manager release tag (e.g. v1.33.0)"
         required: true
         type: string
-  # The release workflow. Without a tag, the version in the spec file is built.
+  # The release workflow, with the version it is going to publish.
   workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -59,6 +63,38 @@ jobs:
 
       - name: Install the package
         run: dnf -y install rpmbuild/RPMS/*/*.rpm
+
+      # On a virtual display. A missing library or a crash at the start shows here;
+      # rpm cannot see the libraries the program loads while it runs.
+      - name: Check that the application opens
+        run: |
+          set -euo pipefail
+          dnf -y install xorg-x11-server-Xvfb xwininfo
+          HOME=$(mktemp -d); XDG_RUNTIME_DIR=$(mktemp -d)
+          export HOME XDG_RUNTIME_DIR DISPLAY=:99
+          Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &
+          for _ in $(seq 30); do
+            if xwininfo -root >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          simple-vm-manager > "$HOME/app.log" 2>&1 &
+          app=$!
+          for _ in $(seq 60); do
+            sleep 1
+            if ! kill -0 "$app" 2>/dev/null; then break; fi
+            if xwininfo -root -tree | grep '"simple-vm-manager"' >/dev/null; then
+              # Still running a moment after its window appeared.
+              sleep 5
+              if kill -0 "$app" 2>/dev/null; then
+                echo "The application opened its window."
+                exit 0
+              fi
+              break
+            fi
+          done
+          cat "$HOME/app.log"
+          echo "::error::The application did not open, or closed right away."
+          exit 1
 
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -11,21 +11,13 @@ itself belong in the
 Open an issue and pick **Bug report** or **Feature request**. Fill in the
 version and output sections; they are usually what a fix depends on.
 
-## Open pull requests against `dev`, not `main`
+## Opening a pull request
 
-All work lands on `dev` first. `main` only receives `dev` through a pull
-request, and after that `dev` is moved forward to match `main` automatically. A
-pull request merged straight into `main` breaks that step when `dev` holds other
-work, so it will be retargeted to `dev` before it is merged.
-
-When you open the pull request, set **base** to `dev`. If you already opened
-it against `main`, click **Edit** next to the title and change the base branch.
-
-Start your branch from the current `dev`:
+Pull requests go to `main`. Start your branch from the current `main`:
 
 ```bash
 git fetch origin
-git switch -c my-fix origin/dev
+git switch -c my-fix origin/main
 ```
 
 ## Before you open it
@@ -41,7 +33,8 @@ rpmbuild -ba simple-vm-manager.spec
 sudo dnf install ~/rpmbuild/RPMS/*/simple-vm-manager-*.rpm
 ```
 
-CI does the same on Fedora 44 and 45, for x86_64 and aarch64.
+CI does the same on Fedora 44 and 45, for x86_64 and aarch64, and checks that the
+application opens.
 
 - Add changes that users of the package notice to the **Unreleased** section of
   [CHANGELOG.md](CHANGELOG.md), in the style of the entries already there.
@@ -50,15 +43,13 @@ CI does the same on Fedora 44 and 45, for x86_64 and aarch64.
 
 ## Releases
 
-A release has the version set as `app_version` at the top of
-`simple-vm-manager.spec`. To release a newer version of the application, change
-it on `dev` first and merge `dev` into `main`.
+Releases are made by the **Release** workflow
+(`.github/workflows/release.yml`), without anyone starting it. Once a day it looks
+at the author's newest release. If that version is not released here yet, it
+builds the packages, installs them, checks that the application opens, and
+publishes them with `SHA256SUMS` as `v` and the version, such as `v1.33.0`.
 
-1. On GitHub: **Actions → Release → Run workflow**, branch `main`. The title is
-   `v` and the version, such as `v1.33.0`; any other title stops the run.
-2. The workflow builds and installs every package, then makes a **draft** release
-   with the files and `SHA256SUMS`.
-3. Check the draft and publish it. Publishing creates the tag.
+If any step fails, nothing is published and the next day tries again. A version
+that is already published is never changed.
 
-A version that is already published is never changed. Running the workflow again
-before publishing replaces the files in the draft and keeps its notes.
+To check right away: **Actions → Release → Run workflow**, branch `main`.
