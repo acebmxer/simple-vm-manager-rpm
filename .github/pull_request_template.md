@@ -11,7 +11,6 @@
 Tick only what you actually did. An optimistic tick is a false claim about
 the state of the repository; leave the rest unticked with a note saying why.
 
-- [ ] This pull request targets `dev`, not `main`
 - [ ] `CHANGELOG.md` has an entry under `[Unreleased]` (skip for repository
       plumbing: CI config, templates, editor settings)
 - [ ] README and other documentation updated alongside the change
