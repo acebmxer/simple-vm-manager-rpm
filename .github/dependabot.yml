@@ -1,0 +1,13 @@
+version: 2
+# GitHub reads this file from main only.
+updates:
+  # The actions are pinned to a commit; this keeps those pins up to date.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "dev"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - "dependencies"
