@@ -20,7 +20,16 @@ The build downloads the Rust dependencies listed in the application's
 `Cargo.lock`, so it needs network access. On Fedora COPR, turn on
 "Enable internet access during builds".
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Pull requests target `dev`. Bugs and
+ideas go in the [issues](https://github.com/acebmxer/simple-vm-manager-rpm/issues);
+to report a security problem, see [SECURITY.md](SECURITY.md).
+
 ## Licenses
 
-The package installs both of the application's licenses: MIT (`LICENSE`) and
+The packaging files in this repository are under the [MIT license](LICENSE).
+
+The package installs both of the application's own licenses: MIT (`LICENSE`) and
 OFL-1.1 for the Inter font (`LICENSE-Inter.txt`).
